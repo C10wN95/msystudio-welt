@@ -10,7 +10,7 @@ Yardım etmek istediğin için teşekkürler. Şöyle işliyor:
 
 - **Düzeltmeler:** Bir karakter yaşına, yerine ya da mesleğine uymuyor, bir aile birbirini tutmuyor, bir metin anlaşılmıyor.
 - **Daha fazla çeşitlilik:** dünyada eksik olan yeni yerler, meslekler, okul türleri, yaşam durumları ya da diller.
-- **Yeni karakterler:** Ağa uymaları, yani aile, arkadaşlar ve arkadaş gruplarıyla bağlantılı olmaları gerekir.
+- **Yeni karakterler:** Ağa uymaları, yani aile, arkadaşlar ve arkadaş çevreleriyle bağlantılı olmaları gerekir.
 - **Daha iyi araçlar:** denetim betikleri, üretici, iş akışları.
 - **Gerçek insanlarla karşılaştırma:** Simülasyon ile gerçek test sonuçları arasındaki karşılaştırmalar, gerçek insanların kişisel verileri olmadan. Bunlar [README](README.tr.md#gerçek-insanlarla-karşılaştırma) dosyasındaki, çalıştırmadan önce yazılı olarak belirlenen isabet kuralına uyar.
 - **Şablonlar ve geri bildirimler:** `vorlagen/` içinde daha iyi ya da çevrilmiş şablonlar (ör. `vorlagen/einblick-vorlage.md` şablonuna göre bir tanıtım) ve `rueckmeldungen/` içinde sakinlere yönelik, sade dille yazılmış, gerçek kişi içermeyen geri bildirimler.
