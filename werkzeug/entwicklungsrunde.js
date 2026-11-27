@@ -1,7 +1,7 @@
 export const meta = {
   name: 'entwicklungsrunde',
   description: 'Entwicklungsrunde mit der simulierten Welt von MSY Studio: 100 zufaellig gezogene Figuren, Stimmung aller, Wortmeldungen der Redenden, Diskussion, Bericht mit Gewichtung nach Herkunft der Meinung, Begruendung je Meinung und Ergebnis nach Gruppen',
-  whenToUse: 'Vor jeder Entscheidung, was oder wie gebaut wird, wenn Menschen es erleben. Mit wiederholen: true laeuft dieselbe Runde mit denselben Figuren zweimal, und der Bericht zeigt, was in beiden Durchgaengen gleich herauskommt. args: {welt, thema, frage, produkt, material, materialText, seed, anzahl, maxRedner, groesse, ausgabe, projektablage, startbefehl, sparModell, sparEffort, maxBilder, wiederholen}',
+  whenToUse: 'Vor jeder Entscheidung, was oder wie gebaut wird, wenn Menschen es erleben. Mit wiederholen: true laeuft dieselbe Runde mit denselben Figuren zweimal, und der Bericht zeigt, was in beiden Durchgaengen gleich herauskommt. args: {welt, thema, frage, produkt, material, materialText, seed, anzahl, maxRedner, groesse, ausgabe, projektablage, startbefehl, sparModell, sparEffort, diskussionModell, diskussionEffort, berichtModell, berichtEffort, maxBilder, wiederholen}',
   phases: [
     { title: 'Stimmung', detail: 'alle Gezogenen: Interesse, erster Gedanke, Begruendung, reden oder schweigen' },
     { title: 'Wortmeldungen', detail: 'wer redet, sagt ausfuehrlich seine Meinung und warum' },
@@ -18,8 +18,12 @@ export const meta = {
 //   startbefehl (Vorsatz fuer Rechenlaeufe der Agenten, z. B. ein Starter mit niedriger Prioritaet),
 //   sparModell (z. B. 'haiku': Modell NUR fuer die Stimmung aller Gezogenen, Standard 'sonnet'; spart Tokens),
 //   sparEffort (z. B. 'low': Denkaufwand NUR fuer die Stimmung, Standard 'medium').
-//   Wortmeldungen (sonnet, medium), Diskussion und Bericht (Modell der Sitzung) bleiben davon unberuehrt.
-//   maxBilder (Standard 8, kleinster Wert 1): So viele Bilder des Materials sieht jeder Agent hoechstens. Bilder sind Dateien in material
+//   Wortmeldungen (sonnet, medium), Diskussion und Bericht bleiben davon unberuehrt.
+//   diskussionModell, diskussionEffort (z. B. 'sonnet', 'medium': Modell und Denkaufwand fuer die Diskussion),
+//   berichtModell, berichtEffort (Modell und Denkaufwand fuer den Bericht). Ohne diese Angaben laufen Diskussion und Bericht wie
+//     bisher mit dem Modell der Sitzung. Ein schwaecheres Modell spart Tokens, kann das Meeting und den Bericht aber flacher machen;
+//     Laeufe, die verglichen werden, mit denselben Einstellungen fahren.
+//   maxBilder (Standard 8, kleinster Wert 1; 0 und kleinere Zahlen ergeben 1): So viele Bilder des Materials sieht jeder Agent hoechstens. Bilder sind Dateien in material
 //     mit der Endung png, jpg, jpeg, gif, webp oder bmp (Ordner werden nicht durchsucht). Sind es mehr, werden sie gleichmaessig ueber die
 //     Liste verteilt ausgewaehlt (erstes und letztes Bild immer dabei); die Reihenfolge in material zaehlt also. Jeder Agent oeffnet jedes
 //     Bild hoechstens einmal. Andere Dateien des Materials sind nicht begrenzt. Laeufe, die verglichen werden, mit demselben Wert fahren.
@@ -46,7 +50,13 @@ const material = Array.isArray(A.material) ? A.material : (A.material ? [A.mater
 const produkt = A.produkt || 'ein Produkt von MSY Studio'
 const stimmungModell = A.sparModell || 'sonnet'
 const stimmungEffort = A.sparEffort || 'medium'
-const maxBilder = Math.max(1, Math.min(200, Math.floor(Number(A.maxBilder)) || 8))
+// Modell und Denkaufwand fuer Diskussion und Bericht; ohne Angabe bleibt es beim Modell der Sitzung
+const wahl = (modell, effort) => Object.assign({}, modell ? { model: modell } : {}, effort ? { effort: effort } : {})
+const DISKUSSION_WAHL = wahl(A.diskussionModell, A.diskussionEffort)
+const BERICHT_WAHL = wahl(A.berichtModell, A.berichtEffort)
+// maxBilder: ohne Angabe 8; jede Zahl unter 1 (auch 0) ergibt 1
+const maxBilderZahl = Math.floor(Number(A.maxBilder))
+const maxBilder = Math.max(1, Math.min(200, (A.maxBilder === undefined || A.maxBilder === null || A.maxBilder === '' || !Number.isFinite(maxBilderZahl)) ? 8 : maxBilderZahl))
 const wiederholen = A.wiederholen === true
 
 function hash(text) {
@@ -238,7 +248,7 @@ async function durchgang(nr) {
     'Stimmung der Schweigenden (' + schweigen.length + ' Personen): ' +
     schweigen.map(f => f.id + ' ' + f.alter + 'J Interesse ' + f.interesse + ' „' + f.erster_gedanke + '“ (weil: ' + f.begruendung + ')').join(' | ') + '\n\n' +
     'Spiele das Meeting realistisch durch: Wer reagiert auf wen, wer dominiert, wer wird überhört, welche Missverständnisse gibt es, wer ändert seine Meinung, was denkt die leise Mehrheit? Schreibe das Meeting nach ' + ord + '/diskussion.md (Ordner anlegen).\n\n' + REGELN,
-    { label: 'Diskussion' + zu, phase: 'Diskussion', schema: DISKUSSION }
+    Object.assign({ label: 'Diskussion' + zu, phase: 'Diskussion', schema: DISKUSSION }, DISKUSSION_WAHL)
   )
   return { stimmung: stimmung, redenWollen: redenWollen, worte: worte, diskussion: diskussion, ord: ord }
 }
@@ -390,7 +400,7 @@ const bericht = await agent(
   '   Jede Meinung, die du im Bericht nennst (Stimmung oder Wortmeldung), steht mit ihrem Satz aus „begruendung“ da.\n' +
   (A.projektablage ? '3. Schreibe bericht.md und rohdaten.json zusätzlich unverändert nach ' + A.projektablage + ' (Ordner anlegen).\n4. ' : '3. ') +
   'Gib die Kurzfassung strukturiert zurück (Feld fuer_gruender = die 3 Sätze).\n\n' + REGELN,
-  { label: 'Bericht', phase: 'Bericht', schema: BERICHT }
+  Object.assign({ label: 'Bericht', phase: 'Bericht', schema: BERICHT }, BERICHT_WAHL)
 )
 
 const ergebnis = { seed: seed, ids: ids, zahlen: zahlen, diskussion: d1.diskussion, bericht: bericht }

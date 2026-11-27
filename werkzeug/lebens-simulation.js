@@ -1,7 +1,7 @@
 export const meta = {
   name: 'lebens-simulation',
   description: 'Lebens-Simulation mit der simulierten Welt von MSY Studio: Freundeskreise leben Wochen, treffen sich oder nicht, spielen das Produkt, etwas anderes oder gar nichts; ausgewaehlte Abende im Detail; wer spielt am meisten, Begruendung je Meinung, Ergebnis nach Gruppen',
-  whenToUse: 'Statt oder vor echten Testabenden und um zu sehen, wer ein Produkt wirklich nutzt. Mit wiederholen: true leben dieselben Kreise die Wochen ein zweites Mal, und der Bericht zeigt, was in beiden Durchgaengen gleich herauskommt. args: {welt, produkt, version, material, materialText, verboten, wochen, kreise, abende, seed, start, ausgabe, projektablage, startbefehl, hinweis, minSpieler, maxSpieler, wochenOhneDateien, sparModell, sparEffort, bilderBeschreiben, maxBilder, wiederholen}',
+  whenToUse: 'Statt oder vor echten Testabenden und um zu sehen, wer ein Produkt wirklich nutzt. Mit wiederholen: true leben dieselben Kreise die Wochen ein zweites Mal, und der Bericht zeigt, was in beiden Durchgaengen gleich herauskommt. args: {welt, produkt, version, material, materialText, verboten, wochen, kreise, abende, seed, start, ausgabe, projektablage, startbefehl, hinweis, minSpieler, maxSpieler, wochenOhneDateien, sparModell, sparEffort, spielleiterModell, spielleiterEffort, auswertungModell, auswertungEffort, beschreibenModell, beschreibenEffort, bilderBeschreiben, maxBilder, wiederholen}',
   phases: [
     { title: 'Kreise', detail: 'Freundeskreise aus der Welt ziehen' },
     { title: 'Wochen', detail: 'je Kreis die Wochen: Treffen, Tun, Spielen oder nicht' },
@@ -16,14 +16,20 @@ export const meta = {
 // Wahlweise: wochen (4), kreise (8), abende (3), seed, start (wie das Produkt in die Welt kommt), material, materialText, verboten, hinweis,
 //   projektablage (zweiter Ordner, z. B. im eigenen privaten Projekt, fuer Bericht und Rohdaten), startbefehl (Vorsatz fuer Rechenlaeufe der Agenten),
 //   wochenOhneDateien (true: die Wochen sehen nur Text-Material, die Dateien, etwa viele Bilder, nur die Abende; spart Tokens),
-//   sparModell (z. B. 'sonnet': Modell fuer Kreise ziehen und Wochen; Spielleiter und Auswertung bleiben beim Modell der Sitzung; spart Tokens),
+//   sparModell (z. B. 'sonnet': Modell fuer Kreise ziehen und Wochen; Spielleiter und Auswertung haben eigene Optionen, siehe unten; spart Tokens),
 //   sparEffort (z. B. 'medium': Denkaufwand fuer Kreise ziehen und Wochen),
-//   maxBilder (Standard 12, kleinster Wert 1): So viele Bilder des Materials sieht jeder Agent der Wochen und jeder Spielleiter hoechstens.
+//   spielleiterModell, spielleiterEffort (z. B. 'sonnet', 'medium': Modell und Denkaufwand der Spielleiter an den Abenden),
+//   auswertungModell, auswertungEffort (Modell und Denkaufwand der Auswertung mit dem Bericht),
+//   beschreibenModell, beschreibenEffort (Modell und Denkaufwand des Agenten, der mit bilderBeschreiben die Bilder beschreibt).
+//     Ohne diese Angaben laufen Spielleiter, Auswertung und Bildbeschreibung wie bisher mit dem Modell der Sitzung. Die Figuren an den
+//     Abenden laufen fest mit sonnet und medium. Ein schwaecheres Modell spart Tokens, kann aber Szenen und Bericht flacher machen;
+//     Laeufe, die verglichen werden, mit denselben Einstellungen fahren.
+//   maxBilder (Standard 12, kleinster Wert 1; 0 und kleinere Zahlen ergeben 1): So viele Bilder des Materials sieht jeder Agent der Wochen und jeder Spielleiter hoechstens.
 //     Bilder sind Dateien in material mit der Endung png, jpg, jpeg, gif, webp oder bmp (Ordner werden nicht durchsucht). Sind es mehr,
 //     werden sie gleichmaessig ueber die Liste verteilt ausgewaehlt (erstes und letztes Bild immer dabei); die Reihenfolge in material
 //     zaehlt also. Jeder Agent oeffnet jedes Bild hoechstens einmal, gleich zu Beginn, und arbeitet danach mit seinen Notizen; die
 //     Spielleiter nennen am Ende des Protokolls die geoeffneten Bilder. Andere Dateien des Materials sind nicht begrenzt.
-//   bilderBeschreiben (true; Standard aus): Vor den Abenden beschreibt EIN Agent (Modell der Sitzung) jedes Bild des Materials genau
+//   bilderBeschreiben (true; Standard aus): Vor den Abenden beschreibt EIN Agent (Modell der Sitzung oder beschreibenModell) jedes Bild des Materials genau
 //     einmal (alle, nicht nur die Auswahl nach maxBilder): sichtbare Texte woertlich, Knoepfe, Uhren, Zahlen, Aufbau, Lesbarkeit. Die
 //     Beschreibung steht danach in <ausgabe>/bilder-beschreibung.md. Die Spielleiter lesen sie statt die Bilder anzusehen und oeffnen ein
 //     Bild aus der Auswahl nur, wenn eine Szene ohne das Bild nicht zu beurteilen ist, jedes hoechstens einmal. Gibt es keinen Abend,
@@ -52,7 +58,14 @@ const maxSpieler = A.maxSpieler || 8
 const material = Array.isArray(A.material) ? A.material : (A.material ? [A.material] : [])
 const verboten = Array.isArray(A.verboten) ? A.verboten : (A.verboten ? [A.verboten] : [])
 const SPAR = Object.assign({}, A.sparModell ? { model: A.sparModell } : {}, A.sparEffort ? { effort: A.sparEffort } : {})
-const maxBilder = Math.max(1, Math.min(200, Math.floor(Number(A.maxBilder)) || 12))
+// Modell und Denkaufwand je Agent waehlen; ohne Angabe bleibt es beim Modell der Sitzung
+const wahl = (modell, effort) => Object.assign({}, modell ? { model: modell } : {}, effort ? { effort: effort } : {})
+const SPIELLEITER = wahl(A.spielleiterModell, A.spielleiterEffort)
+const AUSWERTUNG = wahl(A.auswertungModell, A.auswertungEffort)
+const BESCHREIBEN = wahl(A.beschreibenModell, A.beschreibenEffort)
+// maxBilder: ohne Angabe 12; jede Zahl unter 1 (auch 0) ergibt 1
+const maxBilderZahl = Math.floor(Number(A.maxBilder))
+const maxBilder = Math.max(1, Math.min(200, (A.maxBilder === undefined || A.maxBilder === null || A.maxBilder === '' || !Number.isFinite(maxBilderZahl)) ? 12 : maxBilderZahl))
 const wiederholen = A.wiederholen === true
 const IST_BILD = /\.(png|jpe?g|gif|webp|bmp)$/i
 const bilder = material.filter(m => IST_BILD.test(m))
@@ -213,7 +226,7 @@ async function sorgeFuerBeschreibung(auswahl, zu) {
     '- Je Bild ein Abschnitt mit dem Pfad wie in der Liste als Überschrift. Darin: alle sichtbaren Texte wörtlich in Anführungszeichen, Knöpfe und andere Bedienelemente, Uhren, Zähler und Zahlen, der Aufbau (was wo steht, Größen, Farben, Reihenfolge) und die Lesbarkeit (was klein, verdeckt, unscharf, abgeschnitten oder kontrastarm ist). Beschreibe nur, was zu sehen ist, ohne Urteil über das Produkt.\n' +
     '- Schreibe nach ' + BILDER_DATEI + ' (Ordner anlegen). Arbeite in Blöcken von höchstens 10 Bildern und hänge jeden Block gleich an die Datei an, ohne die ganze Datei neu zu schreiben.\n' +
     '- Gib zurück, wie viele Bilder du beschrieben hast und welche du nicht öffnen konntest (Pfad wie in der Liste).\n\n' + REGELN,
-    { label: 'Bilder beschreiben (' + bilder.length + ')', phase: 'Abende', schema: BILDBESCHREIBUNG }
+    Object.assign({ label: 'Bilder beschreiben (' + bilder.length + ')', phase: 'Abende', schema: BILDBESCHREIBUNG }, BESCHREIBEN)
   )
   const nicht = b && Array.isArray(b.nicht_geoeffnet) ? b.nicht_geoeffnet : []
   bilderBeschrieben = b ? b.bilder_beschrieben : 0
@@ -272,7 +285,7 @@ async function durchgang(nr) {
         '- Die Spieler handeln nach ihren Steckbriefen: Ungeduldige tippen weiter, wer Anleitungen überspringt, versteht später oder nie. Wer Bluffen hasst, blufft schlecht. Müde oder abgelenkte Spieler verpassen Dinge. Es wird geredet, gescherzt, gestritten und aufs eigene Handy geschaut.\n' +
         '- Schreibe das Protokoll nach ' + ord + '/abend-' + (i + 1) + '-protokoll.md (Ordner anlegen). Die erste Runde Schritt für Schritt mit Uhrzeit, danach bis zum Ende zusammengefasst, mit jedem besonderen Moment. Bricht die Gruppe realistisch ab, dann bricht sie ab.' +
         (gezeigt.length && ABEND_MATERIAL === MATERIAL ?' Nenne am Ende des Protokolls die Bilder, die du geöffnet hast.' : '') + '\n\n' + REGELN,
-        { label: 'Abend ' + (i + 1) + ' (' + t.kreis + '): Spielleiter' + zu, phase: 'Abende', schema: SPIEL }
+        Object.assign({ label: 'Abend ' + (i + 1) + ' (' + t.kreis + '): Spielleiter' + zu, phase: 'Abende', schema: SPIEL }, SPIELLEITER)
       ).then(s => ({ t: t, spieler: spieler, spiel: s, nr: i + 1 }))
     },
     (prev) => {
@@ -457,7 +470,7 @@ const bericht = await agent(
   '   - „In 3 Sätzen“: einfache Sprache ohne Fachwörter, mit dem Hinweis, dass es simuliert ist.\n' +
   (A.projektablage ? '3. Schreibe bericht.md und rohdaten.json zusätzlich unverändert nach ' + A.projektablage + ' (Ordner anlegen).\n4. ' : '3. ') +
   'Gib die Kurzfassung strukturiert zurück (Feld fuer_gruender = die 3 Sätze).\n\n' + REGELN,
-  { label: 'Auswertung', phase: 'Auswertung', schema: BERICHT }
+  Object.assign({ label: 'Auswertung', phase: 'Auswertung', schema: BERICHT }, AUSWERTUNG)
 )
 
 const ergebnis = { seed: seed, zahlen: zahlen, bericht: bericht }

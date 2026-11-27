@@ -6,7 +6,14 @@ Hier steht, was an der MSY-Welt wann geändert wurde und warum. Das neueste steh
 
 ## Noch nicht veröffentlicht
 
-Alle Einträge vom 26.11.2026 stammen **aus der Bewohner-Umfrage** vom November 2026: Die Figuren der Welt wurden gefragt, was sie vom Projekt halten und was besser werden soll. Was daraus wurde, steht für die Bewohner in [`rueckmeldungen/2026-11-bewohner-umfrage.md`](rueckmeldungen/2026-11-bewohner-umfrage.md). Die Welt selbst (`welt/`) ist dabei unverändert geblieben.
+Die Einträge vom 26.11.2026 stammen, wo nicht anders vermerkt, **aus der Bewohner-Umfrage** vom November 2026: Die Figuren der Welt wurden gefragt, was sie vom Projekt halten und was besser werden soll. Was daraus wurde, steht für die Bewohner in [`rueckmeldungen/2026-11-bewohner-umfrage.md`](rueckmeldungen/2026-11-bewohner-umfrage.md). Die Welt selbst (`welt/`) ist dabei unverändert geblieben.
+
+### 26.11.2026: Modell und Denkaufwand weiterer Agenten wählbar
+
+- **Was:** Neue Optionen in der Entwicklungsrunde: `diskussionModell`, `diskussionEffort`, `berichtModell`, `berichtEffort`. In der Lebens-Simulation: `spielleiterModell`, `spielleiterEffort`, `auswertungModell`, `auswertungEffort`, `beschreibenModell`, `beschreibenEffort`. Damit lassen sich Modell und Denkaufwand der Agenten wählen, die bisher immer mit dem Modell der Sitzung liefen. Ohne die Optionen bleibt alles wie bisher. Dazu eine kleine Korrektur: `maxBilder: 0` ergibt jetzt 1 statt den Standard.
+- **Warum:** nicht aus der Umfrage, sondern zum Sparen: Läuft die Sitzung mit dem stärksten Modell, sind Diskussion, Bericht, Spielleiter und Auswertung die teuersten Teile eines Laufs. `maxBilder: 0` lieferte bisher stillschweigend den Standard (8 bzw. 12), obwohl der kleinste Wert 1 ist.
+- **Vergleichbarkeit:** Ein anderes Modell oder ein anderer Denkaufwand kann Meeting, Szenen und Bericht verändern. Läufe, die verglichen werden, mit denselben Einstellungen fahren.
+- **Dateien:** `werkzeug/entwicklungsrunde.js`, `werkzeug/lebens-simulation.js`, `README.md`, `README.tr.md`.
 
 ### 26.11.2026: Weniger Bilder je Figur
 
@@ -87,5 +94,6 @@ This file lists what changed in MSY-Welt, when and why, newest first. Whoever ch
   - hit rule for comparisons with real people, fixed in writing before the run (README section "Abgleich mit echten Menschen");
   - one-page briefing template `vorlagen/einblick-vorlage.md`, feedback page `rueckmeldungen/2026-11-bewohner-umfrage.md`, a purpose sentence in German, English and Turkish at the top of the README, documentation updated;
   - this changelog.
+- **Unreleased, 2026-11-26, not from the survey:** new options to choose model and effort for agents that used the session's model: `diskussionModell`, `diskussionEffort`, `berichtModell`, `berichtEffort` (development round) and `spielleiterModell`, `spielleiterEffort`, `auswertungModell`, `auswertungEffort`, `beschreibenModell`, `beschreibenEffort` (life simulation); without them nothing changes. Fix: `maxBilder: 0` now gives 1 instead of the default.
 - **2026-11-11:** workflows made cheaper (`sparModell`, `sparEffort`, `bilderBeschreiben`); tie-break for speakers now uses a shuffled order from the seed instead of the ID, because IDs are assigned by country.
 - **2026-11-11:** first release: 1000 invented figures, blueprint with sources, two workflows, generator, check scripts, licences.
